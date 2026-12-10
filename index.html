@@ -7,7 +7,26 @@
   </head>
   <body>
     <div id="map"></div>
-    <p id="status" role="status">Loading the map…</p>
+    <div id="panel">
+      <p id="status" role="status">Loading the map…</p>
+      <p class="hint">Drag A or B, or click the map to move B.</p>
+      <div class="row">
+        <select id="profile" aria-label="Profile">
+          <option value="bike">Bike</option>
+          <option value="walk">Walk</option>
+          <option value="hike">Hike</option>
+          <option value="car">Car</option>
+        </select>
+        <select id="style" aria-label="Map style">
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+          <option value="white">White</option>
+          <option value="grayscale">Grayscale</option>
+          <option value="black">Black</option>
+        </select>
+      </div>
+      <button id="save" type="button">Save this view offline</button>
+    </div>
     <script type="module" src="/main.js"></script>
   </body>
 </html>

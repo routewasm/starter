@@ -1,6 +1,17 @@
 html, body { margin: 0; height: 100%; font: 15px/1.4 system-ui, sans-serif; }
 #map { position: absolute; inset: 0; }
-#status {
-  position: absolute; left: 12px; bottom: 12px; margin: 0; max-width: min(28rem, calc(100% - 24px));
-  padding: 8px 12px; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+#panel {
+  position: absolute; left: 12px; bottom: 28px; width: min(22rem, calc(100% - 24px)); box-sizing: border-box;
+  padding: 12px; border-radius: 10px; background: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
+}
+#panel p { margin: 0 0 8px; }
+#status { font-weight: 600; }
+.hint { color: #555; font-size: 13px; }
+.row { display: flex; gap: 8px; margin-bottom: 8px; }
+select, button { flex: 1; font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid #ccc; background: #fff; }
+button { width: 100%; cursor: pointer; }
+.pin {
+  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; cursor: grab;
+  background: #b5f05a; border: 3px solid #fff; box-shadow: 0 2px 8px rgb(0 0 0 / 0.35); font: 700 13px/1 system-ui;
+  touch-action: none;
 }

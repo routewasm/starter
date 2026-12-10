@@ -1,6 +1,6 @@
 # RouteWasm starter
 
-A Vite app with a [RouteWasm](https://routewasm.dev) map. Click twice on the map and the bike route between the two points is worked out in your browser.
+A Vite app with a [RouteWasm](https://routewasm.dev) map and a route you can drag. Every reroute is worked out in your browser, with no routing server. You can switch the profile and the map style, and save the view for offline use.
 
 ## Run it
 
@@ -12,7 +12,7 @@ Localhost and StackBlitz work without any setup. The first live site that uses y
 
 ## Files
 
-- `main.js` creates the map with `createMap` from `routewasm/map` and routes between your clicks.
+- `main.js` creates the map with `createMap` from `routewasm/map`, reroutes on every drag of A or B, and saves the view with `rw.offline.downloadArea`.
 - `vite.config.js` serves the routing engine at `/wasm/` and copies it into `dist/` on build.
 - `.env` holds the project ID. It's public, so you can commit it.
 
