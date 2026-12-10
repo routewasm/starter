@@ -1,0 +1,6 @@
+html, body { margin: 0; height: 100%; font: 15px/1.4 system-ui, sans-serif; }
+#map { position: absolute; inset: 0; }
+#status {
+  position: absolute; left: 12px; bottom: 12px; margin: 0; max-width: min(28rem, calc(100% - 24px));
+  padding: 8px 12px; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+}
