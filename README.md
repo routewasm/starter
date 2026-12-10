@@ -8,7 +8,7 @@ A Vite app with a [RouteWasm](https://routewasm.dev) map. Click twice on the map
 2. `npm install`
 3. `npm run dev`
 
-Localhost and StackBlitz work without any setup. Before you go live, add your site under Settings in the dashboard.
+Localhost and StackBlitz work without any setup. The first live site that uses your project ID is locked in automatically, and we email you when that happens. You can change the list under Settings in the dashboard.
 
 ## Files
 
