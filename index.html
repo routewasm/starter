@@ -2,31 +2,69 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>RouteWasm app</title>
   </head>
   <body>
     <div id="map"></div>
-    <div id="panel">
-      <p id="status" role="status">Loading the map…</p>
-      <p class="hint">Drag A or B, or click the map to move B.</p>
-      <div class="row">
-        <select id="profile" aria-label="Profile">
-          <option value="bike">Bike</option>
-          <option value="walk">Walk</option>
-          <option value="hike">Hike</option>
-          <option value="car">Car</option>
-        </select>
-        <select id="style" aria-label="Map style">
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-          <option value="white">White</option>
-          <option value="grayscale">Grayscale</option>
-          <option value="black">Black</option>
-        </select>
-      </div>
-      <button id="save" type="button">Save this view offline</button>
+
+    <!-- Shown while navigating. -->
+    <div id="banner" hidden>
+      <p id="banner-distance"></p>
+      <p id="banner-instruction"></p>
+      <button id="nav-stop" type="button">End</button>
     </div>
+
+    <aside id="panel">
+      <p id="status" role="status">Loading the map…</p>
+
+      <section aria-label="Places">
+        <div class="field">
+          <span class="dot a">A</span>
+          <input id="from" type="search" placeholder="From: address or lat, lng" autocomplete="off" />
+          <button id="locate" type="button" class="icon" aria-label="Start from my location" title="Start from my location"></button>
+        </div>
+        <div class="field">
+          <span class="dot b">B</span>
+          <input id="to" type="search" placeholder="To: address or lat, lng" autocomplete="off" />
+        </div>
+        <ul id="results" hidden></ul>
+        <p id="search-note" class="hint" hidden></p>
+      </section>
+
+      <section aria-label="Route">
+        <div id="profiles" class="chips" role="radiogroup" aria-label="Travel by"></div>
+        <p id="summary" class="summary"></p>
+        <div class="row">
+          <button id="go" type="button" class="primary" disabled>Start navigation</button>
+          <button id="simulate" type="button" disabled>Simulate</button>
+        </div>
+        <details id="steps-box">
+          <summary>Directions</summary>
+          <ol id="steps"></ol>
+        </details>
+        <button id="gpx" type="button" class="link" disabled>Download GPX</button>
+      </section>
+
+      <section aria-label="Map">
+        <div class="row">
+          <select id="style" aria-label="Map style">
+            <option value="osm">OpenStreetMap</option>
+            <option value="voyager">Voyager</option>
+            <option value="topo">Topo (hiking)</option>
+            <option value="cyclosm">CyclOSM (cycling)</option>
+            <option value="positron">Positron</option>
+            <option value="dark-matter">Dark Matter</option>
+          </select>
+          <button id="relief" type="button" role="switch" aria-checked="false" hidden>3D terrain</button>
+        </div>
+      </section>
+
+      <section aria-label="Offline">
+        <button id="save" type="button">Save this view offline</button>
+        <ul id="areas"></ul>
+      </section>
+    </aside>
     <script type="module" src="/main.js"></script>
   </body>
 </html>
