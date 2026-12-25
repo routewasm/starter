@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>RouteWasm app</title>
+    <title>RouteWasm starter</title>
   </head>
   <body>
     <div id="map"></div>
@@ -16,54 +16,80 @@
     </div>
 
     <aside id="panel">
-      <p id="status" role="status">Loading the map…</p>
+      <header class="brand-bar">
+        <a class="wordmark" href="https://routewasm.dev" target="_blank" rel="noopener">route<span>wasm</span></a>
+        <div class="brand-links">
+          <a href="https://routewasm.dev/docs/" target="_blank" rel="noopener">Docs</a>
+          <a href="https://www.npmjs.com/package/routewasm" target="_blank" rel="noopener">npm</a>
+          <button id="change-id" type="button" class="link-btn" hidden>Change ID</button>
+        </div>
+      </header>
 
-      <section aria-label="Places">
-        <div class="field">
-          <span class="dot a">A</span>
-          <input id="from" type="search" placeholder="From: address or lat, lng" autocomplete="off" />
-          <button id="locate" type="button" class="icon" aria-label="Start from my location" title="Start from my location"></button>
-        </div>
-        <div class="field">
-          <span class="dot b">B</span>
-          <input id="to" type="search" placeholder="To: address or lat, lng" autocomplete="off" />
-        </div>
-        <ul id="results" hidden></ul>
-        <p id="search-note" class="hint" hidden></p>
+      <p id="status" role="status">Paste your project ID to start, or add it to .env.</p>
+
+      <section id="setup" class="setup-card" aria-label="Project setup" hidden>
+        <h2>Connect your RouteWasm project</h2>
+        <p class="hint">Paste your public project ID below, or set <code>VITE_ROUTEWASM_PROJECT</code> in <code>.env</code>. <a href="https://app.routewasm.dev/signup" target="_blank" rel="noopener">Get a free ID →</a></p>
+        <form id="setup-form" class="setup-form">
+          <input id="project-id" type="text" placeholder="rw_live_…" autocomplete="off" spellcheck="false" aria-label="Project ID" />
+          <button type="submit" class="primary">Start map</button>
+        </form>
+        <p id="setup-error" class="hint error" hidden></p>
       </section>
 
-      <section aria-label="Route">
-        <div id="profiles" class="chips" role="radiogroup" aria-label="Travel by"></div>
-        <p id="summary" class="summary"></p>
-        <div class="row">
-          <button id="go" type="button" class="primary" disabled>Start navigation</button>
-          <button id="simulate" type="button" disabled>Simulate</button>
-        </div>
-        <details id="steps-box">
-          <summary>Directions</summary>
-          <ol id="steps"></ol>
-        </details>
-        <button id="gpx" type="button" class="link" disabled>Download GPX</button>
-      </section>
+      <div id="controls" hidden>
+        <section aria-label="Places">
+          <div class="field">
+            <span class="dot a">A</span>
+            <input id="from" type="search" placeholder="From: address or lat, lng" autocomplete="off" />
+            <button id="locate" type="button" class="icon" aria-label="Start from my location" title="Start from my location"></button>
+          </div>
+          <div class="field">
+            <span class="dot b">B</span>
+            <input id="to" type="search" placeholder="To: address or lat, lng" autocomplete="off" />
+          </div>
+          <ul id="results" hidden></ul>
+          <p id="search-note" class="hint" hidden></p>
+        </section>
 
-      <section aria-label="Map">
-        <div class="row">
-          <select id="style" aria-label="Map style">
-            <option value="osm">OpenStreetMap</option>
-            <option value="voyager">Voyager</option>
-            <option value="topo">Topo (hiking)</option>
-            <option value="cyclosm">CyclOSM (cycling)</option>
-            <option value="positron">Positron</option>
-            <option value="dark-matter">Dark Matter</option>
-          </select>
-          <button id="relief" type="button" role="switch" aria-checked="false" hidden>3D terrain</button>
-        </div>
-      </section>
+        <section aria-label="Route">
+          <div id="profiles" class="chips" role="radiogroup" aria-label="Travel by"></div>
+          <p id="summary" class="summary"></p>
+          <div class="row">
+            <button id="go" type="button" class="primary" disabled>Start navigation</button>
+            <button id="simulate" type="button" disabled>Simulate</button>
+          </div>
+          <details id="steps-box">
+            <summary>Directions</summary>
+            <ol id="steps"></ol>
+          </details>
+          <button id="gpx" type="button" class="link" disabled>Download GPX</button>
+        </section>
 
-      <section aria-label="Offline">
-        <button id="save" type="button">Save this view offline</button>
-        <ul id="areas"></ul>
-      </section>
+        <section aria-label="Map">
+          <div class="row">
+            <select id="style" aria-label="Map style">
+              <option value="osm">OpenStreetMap</option>
+              <option value="voyager">Voyager</option>
+              <option value="topo">Topo (hiking)</option>
+              <option value="cyclosm">CyclOSM (cycling)</option>
+              <option value="positron">Positron</option>
+              <option value="dark-matter">Dark Matter</option>
+              <option value="light">Protomaps Light</option>
+              <option value="dark">Protomaps Dark</option>
+              <option value="white">Protomaps White</option>
+              <option value="grayscale">Protomaps Grayscale</option>
+              <option value="black">Protomaps Black</option>
+            </select>
+            <button id="relief" type="button" role="switch" aria-checked="false" hidden>3D terrain</button>
+          </div>
+        </section>
+
+        <section aria-label="Offline">
+          <button id="save" type="button">Save this view offline</button>
+          <ul id="areas"></ul>
+        </section>
+      </div>
     </aside>
     <script type="module" src="/main.js"></script>
   </body>

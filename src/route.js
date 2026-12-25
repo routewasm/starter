@@ -20,9 +20,9 @@ export function setupRoute(rw, { start, end }) {
     el.className = `pin ${label.toLowerCase()}`;
     el.textContent = label;
     const marker = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(lngLat).addTo(rw.map);
-    // The route is computed again on every drag event, in this tab.
-    marker.on('drag', update);
-    marker.on('dragend', update);
+    // Fast geometry-only preview during drags; full turn-by-turn route on drop.
+    marker.on('drag', () => update(true));
+    marker.on('dragend', () => update(false));
     return marker;
   };
   const a = pin('A', start);
@@ -43,18 +43,28 @@ export function setupRoute(rw, { start, end }) {
   }
 
   let first = true;
-  async function update() {
+  async function update(geometryOnly = false) {
     if (locked) return;
     const started = performance.now();
+    if (current) rw.setRoutePending(true);
     try {
       // The same key on every call: a newer drag replaces a request still waiting behind the
       // running one, which then rejects with an AbortError.
-      const route = await rw.routing.route({
-        waypoints: [a.getLngLat().toArray(), b.getLngLat().toArray()],
-        profile,
-        alternatives: 1,
-        key: 'drag',
-      });
+      const route = await rw.routing.route(
+        {
+          waypoints: [a.getLngLat().toArray(), b.getLngLat().toArray()],
+          profile,
+          alternatives: geometryOnly ? 0 : 1,
+          geometryOnly,
+          key: 'drag',
+        },
+        {
+          onProgress: ({ phase, downloadedBytes }) => {
+            if (!first) return;
+            $('status').textContent = `Downloading route (${phase} · ${(downloadedBytes / 1e6).toFixed(1)} MB)…`;
+          },
+        },
+      );
       show(route);
       const ms = Math.round(performance.now() - started);
       // The first route also downloads the engine and the area's routing data; later ones don't.
@@ -62,6 +72,7 @@ export function setupRoute(rw, { start, end }) {
       first = false;
     } catch (err) {
       if (err.name === 'AbortError') return;
+      rw.setRoutePending(false);
       // err.code says what went wrong: 'no_route', 'no_snap', 'too_long', 'offline_missing_data'…
       $('status').textContent = err.code === 'too_long' ? `Too far for this app: ${err.message}.` : `No route: ${err.message}`;
     }
