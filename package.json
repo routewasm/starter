@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "maplibre-gl": "^5.6.0",
-    "routewasm": "^1.2.0"
+    "routewasm": "^4.0.0"
   },
   "devDependencies": {
     "vite": "^6.3.5"

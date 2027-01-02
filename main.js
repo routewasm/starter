@@ -7,39 +7,16 @@ import { setupNavigation } from './src/navigate.js';
 import { setupOffline } from './src/offline.js';
 
 const STORAGE_KEY = 'routewasm_project_id';
-const ID_PATTERN = /^rw_[a-z]+_[A-Za-z0-9]{4,64}$/;
-const $ = (id) => document.getElementById(id);
+const OFFLINE_AREA_KEY = 'routewasm_offline_area_id';
+const ID_PATTERN = /^rw_[a-z]+_[A-Za-z0-9_]{4,64}$/;
+const $ = (id) => /** @type {any} */ (document.getElementById(id));
 
-// Maps browser tags like "en-BG" or "de-AT" to a locale compiled into routewasm 1.2.x.
-const LOCALES = {
-  'ar-sa': 'ar-SA', ar: 'ar-SA', 'bg-bg': 'bg-BG', bg: 'bg-BG',
-  'ca-es': 'ca-ES', ca: 'ca-ES', 'cs-cz': 'cs-CZ', cs: 'cs-CZ',
-  'da-dk': 'da-DK', da: 'da-DK', 'de-de': 'de-DE', de: 'de-DE',
-  'el-gr': 'el-GR', el: 'el-GR', 'en-au': 'en-AU', au: 'en-AU',
-  'en-gb': 'en-GB', 'en-us-x-pirate': 'en-US-x-pirate', 'en-x-pirate': 'en-US-x-pirate',
-  'en-us': 'en-US', en: 'en-US', 'es-es': 'es-ES', es: 'es-ES',
-  'et-ee': 'et-EE', et: 'et-EE', 'fi-fi': 'fi-FI', fi: 'fi-FI',
-  'fr-fr': 'fr-FR', fr: 'fr-FR', 'hi-in': 'hi-IN', hi: 'hi-IN',
-  'hu-hu': 'hu-HU', hu: 'hu-HU', 'it-it': 'it-IT', it: 'it-IT',
-  'ja-jp': 'ja-JP', ja: 'ja-JP', 'ko-kr': 'ko-KR', ko: 'ko-KR',
-  'mn-mn': 'mn-MN', mn: 'mn-MN', 'nb-no': 'nb-NO', nb: 'nb-NO', no: 'nb-NO',
-  'nl-nl': 'nl-NL', nl: 'nl-NL', 'pl-pl': 'pl-PL', pl: 'pl-PL',
-  'pt-br': 'pt-BR', 'pt-pt': 'pt-PT', pt: 'pt-PT', 'ro-ro': 'ro-RO', ro: 'ro-RO',
-  'ru-ru': 'ru-RU', ru: 'ru-RU', 'sk-sk': 'sk-SK', sk: 'sk-SK',
-  'sl-si': 'sl-SI', sl: 'sl-SI', 'sv-se': 'sv-SE', sv: 'sv-SE',
-  'tr-tr': 'tr-TR', tr: 'tr-TR', 'uk-ua': 'uk-UA', uk: 'uk-UA',
-  'vi-vn': 'vi-VN', vi: 'vi-VN',
-};
-
-function pickLanguage() {
-  let tag = (navigator.language || 'en-US').trim().replace(/_/g, '-').toLowerCase();
-  while (tag) {
-    if (LOCALES[tag]) return LOCALES[tag];
-    const cut = tag.lastIndexOf('-');
-    if (cut <= 0) break;
-    tag = tag.slice(0, cut);
+function readStoredAreaId() {
+  try {
+    return localStorage.getItem(OFFLINE_AREA_KEY) || undefined;
+  } catch {
+    return undefined;
   }
-  return 'en-US';
 }
 
 function readStoredId() {
@@ -81,13 +58,14 @@ async function start(projectId) {
   $('controls').hidden = false;
   $('status').textContent = 'Loading map…';
 
-  const rw = await createMap(document.querySelector('#map'), {
+  const rw = await createMap(/** @type {HTMLElement} */ (document.querySelector('#map')), {
     projectId,
-    language: pickLanguage(),
-    // vite.config.js serves the routing engine from /wasm/ and copies it into the build.
-    assets: new URL(`${import.meta.env.BASE_URL}wasm/`, location.href).href,
+    language: navigator.language || 'en-US',
+    // vite.config.js serves the WASM modules from /wasm/ and copies them into the build.
+    wasmUrl: new URL(`${import.meta.env.BASE_URL}wasm/`, location.href).href,
     style: 'osm',
-    prefetch: 'viewport',
+    prefetchProfile: 'bike',
+    offlineAreaId: readStoredAreaId(),
     map: { center: [4.9, 52.37], zoom: 13 },
   });
 

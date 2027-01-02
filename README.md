@@ -1,6 +1,6 @@
 # RouteWasm starter
 
-A Vite app built on [RouteWasm](https://routewasm.dev) **v1.2**: a vector map, draggable routes with live geometry previews, turn-by-turn navigation, and offline areas. Every route runs in the browser inside WebAssembly (`rwpack_engine.wasm`) with no routing server.
+A Vite app built on [RouteWasm](https://routewasm.dev) **4.0**: a vector map, 60 fps draggable routes with progressive dashed-to-solid rendering, on-device search, turn-by-turn navigation, and offline OPFS areas. Every route runs in the browser inside freestanding WebAssembly (`rw-core.wasm` + lazy `rw-odin.wasm` / `rw-search.wasm`) with no routing server.
 
 ## Run it
 
@@ -14,14 +14,14 @@ Localhost and StackBlitz work without domain setup. The first live site that use
 
 | File | What it does |
 |---|---|
-| `main.js` | Resolves the project ID (`?project=`, `localStorage`, `.env`, or the setup card), normalizes browser language tags, creates the map with `createMap`, enables `prefetch: 'viewport'`, and switches between all 11 map styles and 3D terrain |
-| `src/route.js` | Waypoints A and B, fast `geometryOnly` dragging with `setRoutePending`, cold-load `onProgress`, travel modes, alternatives, steps, elevation gain, and GPX export |
-| `src/search.js` | From and To fields and "start from my location" |
-| `src/geocoder.js` | Optional address search hook. Coordinates work out of the box |
-| `src/navigate.js` | Turn-by-turn guidance with voice and rerouting, from GPS or simulation |
-| `src/offline.js` | Saves the view for offline use; lists, updates, and deletes saved areas |
-| `vite.config.js` | Serves `rwpack_engine.wasm` at `/wasm/` during dev and copies it into `dist/` on build |
-| `.env` | Optional default project ID (`VITE_ROUTEWASM_PROJECT`) and geocoder URL |
+| `main.js` | Resolves the project ID (`?project=`, `localStorage`, `.env`, or the setup card), creates the map with `createMap` from `routewasm/map`, and switches between all 11 map styles and 3D terrain |
+| `src/route.js` | Waypoints A and B, `router.plan()` / progressive `showPlan()`, travel modes, alternatives, steps, elevation gain, and GPX export |
+| `src/search.js` | From and To fields powered by on-device `rw.search` and "start from my location" |
+| `src/geocoder.js` | Coordinates parser + `rw.search.suggest()` wrapper |
+| `src/navigate.js` | Turn-by-turn guidance with `createNavigator(plan, { router })` from `routewasm/nav`, voice, sliding 50 km narration window, and rerouting |
+| `src/offline.js` | Plans and saves the current view to OPFS via `rw.offline.downloadArea()`; lists and deletes saved areas |
+| `vite.config.js` | One-liner `routewasm()` plugin from `routewasm/vite` — serves/copies only content-hashed `wasm/immutable/*.wasm` |
+| `.env` | Optional default project ID (`VITE_ROUTEWASM_PROJECT`) |
 
 ## Links
 

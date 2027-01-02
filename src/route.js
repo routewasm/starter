@@ -2,7 +2,7 @@ import maplibregl from 'maplibre-gl';
 import { toGPX } from 'routewasm';
 import { icons } from './icons.js';
 
-const $ = (id) => document.getElementById(id);
+const $ = (id) => /** @type {any} */ (document.getElementById(id));
 const PROFILES = [['bike', 'Bike'], ['walk', 'Walk'], ['hike', 'Hike'], ['car', 'Car']];
 
 export const km = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 10) * 10} m`);
@@ -13,6 +13,8 @@ export function setupRoute(rw, { start, end }) {
   let profile = 'bike';
   let current = null;
   let locked = false; // true while navigating: the navigator owns the route then
+  let reqSeq = 0;
+  let ctrl = null;
   const listeners = [];
 
   const pin = (label, lngLat) => {
@@ -20,7 +22,6 @@ export function setupRoute(rw, { start, end }) {
     el.className = `pin ${label.toLowerCase()}`;
     el.textContent = label;
     const marker = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(lngLat).addTo(rw.map);
-    // Fast geometry-only preview during drags; full turn-by-turn route on drop.
     marker.on('drag', () => update(true));
     marker.on('dragend', () => update(false));
     return marker;
@@ -28,68 +29,67 @@ export function setupRoute(rw, { start, end }) {
   const a = pin('A', start);
   const b = pin('B', end);
 
-  function show(route) {
-    current = route;
-    rw.showRoute(route);
-    const climb = route.elevation ? ` · ${Math.round(route.elevation.ascent)} m up` : '';
-    $('summary').textContent = `${km(route.distance)} · ${minutes(route.duration)}${climb}`;
-    $('steps').replaceChildren(...route.steps.map((step) => {
+  async function show(plan, { preview = false } = {}) {
+    current = plan;
+    await rw.showPlan(plan);
+    $('summary').textContent = `${km(plan.distance)} · ${minutes(plan.duration)}`;
+    for (const id of ['go', 'simulate', 'gpx']) $(id).disabled = false;
+    listeners.forEach((fn) => fn(plan));
+    if (preview) return;
+    const [steps, elev] = await Promise.all([
+      plan.directions({ range: { fromMeters: 0, toMeters: Math.min(plan.distance, 100_000) } }).catch(() => []),
+      plan.elevation({ intervalMeters: 50 }).catch(() => null),
+    ]);
+    if (current !== plan) return;
+    const climb = elev ? ` · ${Math.round(elev.ascent)} m up` : '';
+    $('summary').textContent = `${km(plan.distance)} · ${minutes(plan.duration)}${climb}`;
+    $('steps').replaceChildren(...steps.map((step) => {
       const li = document.createElement('li');
       li.textContent = step.distance ? `${step.instruction} (${km(step.distance)})` : step.instruction;
       return li;
     }));
-    for (const id of ['go', 'simulate', 'gpx']) $(id).disabled = false;
-    listeners.forEach((fn) => fn(route));
   }
 
   let first = true;
-  async function update(geometryOnly = false) {
+  async function update(preview = false) {
     if (locked) return;
+    ctrl?.abort();
+    ctrl = new AbortController();
+    const seq = ++reqSeq;
     const started = performance.now();
     if (current) rw.setRoutePending(true);
     try {
-      // The same key on every call: a newer drag replaces a request still waiting behind the
-      // running one, which then rejects with an AbortError.
-      const route = await rw.routing.route(
-        {
-          waypoints: [a.getLngLat().toArray(), b.getLngLat().toArray()],
-          profile,
-          alternatives: geometryOnly ? 0 : 1,
-          geometryOnly,
-          key: 'drag',
-        },
-        {
-          onProgress: ({ phase, downloadedBytes }) => {
-            if (!first) return;
-            $('status').textContent = `Downloading route (${phase} · ${(downloadedBytes / 1e6).toFixed(1)} MB)…`;
-          },
-        },
-      );
-      show(route);
-      const ms = Math.round(performance.now() - started);
-      // The first route also downloads the engine and the area's routing data; later ones don't.
-      $('status').textContent = first ? `First route in ${ms} ms, including the download.` : `Computed in ${ms} ms on this device.`;
+      const plan = await rw.router.plan({
+        waypoints: [a.getLngLat().toArray(), b.getLngLat().toArray()],
+        profile,
+        alternatives: preview ? 0 : 1,
+        signal: ctrl.signal,
+      });
+      if (seq !== reqSeq) return;
+      await show(plan, { preview });
+      const ms = Math.max(1, Math.round(performance.now() - started));
+      $('status').textContent = first ? `First route in ${ms} ms.` : `Computed in ${ms} ms on this device.`;
       first = false;
     } catch (err) {
-      if (err.name === 'AbortError') return;
+      if (err.name === 'AbortError' || err.code === 'aborted') return;
       rw.setRoutePending(false);
-      // err.code says what went wrong: 'no_route', 'no_snap', 'too_long', 'offline_missing_data'…
-      $('status').textContent = err.code === 'too_long' ? `Too far for this app: ${err.message}.` : `No route: ${err.message}`;
+      $('status').textContent = `No route: ${err.message}`;
     }
   }
 
-  // Grey lines are alternatives; tapping one swaps it with the main route.
-  rw.map.on('click', 'routewasm-route-alt', (event) => {
-    if (locked || !current) return;
+  rw.map.on('click', 'routewasm-route-alt-line', async (event) => {
+    if (locked || !current?.alternatives?.length) return;
     event.preventDefault();
-    const chosen = current.alternatives[event.features[0].properties.index];
-    show({ ...chosen, alternatives: [{ ...current, alternatives: [] }] });
+    const index = event.features?.[0]?.properties?.index;
+    if (index == null) return;
+    const promoted = await rw.selectAlternative(Number(index));
+    if (promoted) void show(promoted);
   });
   // Anywhere else on the map moves B there.
   rw.map.on('click', (event) => {
     if (locked || event.defaultPrevented) return;
     b.setLngLat(event.lngLat);
-    update();
+    void update(false);
   });
 
   $('profiles').replaceChildren(...PROFILES.map(([id, label]) => {
@@ -101,37 +101,43 @@ export function setupRoute(rw, { start, end }) {
     button.addEventListener('click', () => {
       profile = id;
       for (const other of $('profiles').children) other.setAttribute('aria-checked', String(other === button));
-      update();
+      void update(false);
     });
     return button;
   }));
 
-  $('gpx').addEventListener('click', () => {
+  $('gpx').addEventListener('click', async () => {
+    if (!current) return;
+    const [geom, elev] = await Promise.all([
+      current.geometry({ exact: true }),
+      current.elevation({ intervalMeters: 50 }).catch(() => undefined),
+    ]);
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([toGPX(current, { name: 'Route' })], { type: 'application/gpx+xml' }));
+    link.href = URL.createObjectURL(new Blob([toGPX(current, geom, { name: 'Route', elevation: elev })], { type: 'application/gpx+xml' }));
     link.download = 'route.gpx';
     link.click();
     URL.revokeObjectURL(link.href);
   });
 
-  update();
+  void update(false);
 
   return {
     get current() { return current; },
     get profile() { return profile; },
-    /** Move A or B, then route again and bring both into view. */
-    async setPoint(which, lngLat) {
-      (which === 'a' ? a : b).setLngLat(lngLat);
-      await update();
-      if (current) rw.map.fitBounds(current.bbox, { padding: 80, maxZoom: 16 });
+    get start() { return a; },
+    get end() { return b; },
+    setPoint(which, lngLat) {
+      if (which === 'a') a.setLngLat(lngLat);
+      else b.setLngLat(lngLat);
+      void update(false);
     },
-    /** The navigator calls these: lock while it runs, and show the routes it computes. */
-    lock(on) {
-      locked = on;
-      a.setDraggable(!on);
-      b.setDraggable(!on);
+    setEndpoints(from, to) {
+      if (from) a.setLngLat(from);
+      if (to) b.setLngLat(to);
+      void update(false);
     },
-    show,
+    show(plan) { void show(plan); },
+    lock(on) { locked = on; a.setDraggable(!on); b.setDraggable(!on); },
     onChange(fn) { listeners.push(fn); },
   };
 }
